@@ -2,12 +2,13 @@ from typing import Iterable , Optional
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import select , update, delete
 from modelo.libro import Libro, SessionLocal
+from modelo.categoria import Categoria
 
-def agregar (titulo: str, autor: str, precio: float) -> None:
+def agregar(titulo: str, autor: str, precio: float, categoria_id: int) -> None:
 # Crea un libro y confirma la transacci ón."""
     session = SessionLocal()
     try:
-        nuevo = Libro(titulo = titulo, autor = autor, precio = precio)
+        nuevo = Libro(titulo = titulo, autor = autor, precio = precio, categoria_id = categoria_id)
         session.add(nuevo)
         session.commit() # Si algo falla , se capturará y se hara rollback
         print (f"Agregado: {nuevo}")
@@ -72,4 +73,37 @@ def eliminar_por_titulo(titulo: str ) -> int:
         print ("Detalle :", e )
         return 0
     finally :
+        session.close()
+
+def agregar_categoria(nombre: str):
+    session = SessionLocal()
+    try:
+        c = Categoria(nombre=nombre)
+        session.add(c)
+        session.commit()
+        print("Categoría agregada:", c)
+    except SQLAlchemyError:
+        session.rollback()
+        print("Error al agregar categoría.")
+    finally:
+        session.close()
+
+def buscar_categoria(nombre_cat: str):
+    session = SessionLocal()
+    try:
+        categoria = session.query(Categoria).filter_by(nombre=nombre_cat).first()
+        stmt = select(Libro).where(Libro.categoria_id == categoria.id)
+        return session.scalars(stmt).all()
+    except Exception as e:
+        print("ERROR:", e)
+        session.rollback()
+        return []
+    finally:
+        session.close()        
+
+def obtener_categoria(nombre: str):
+    session = SessionLocal()
+    try:
+        return session.query(Categoria).filter_by(nombre=nombre).first()
+    finally:
         session.close()
